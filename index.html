@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Bait title & link preview tags for WhatsApp / X -->
+  <title>Shared Link Ready</title>
+  <meta name="description" content="Someone shared a link with you. Open to view.">
+  <meta property="og:title" content="Wait for it to load...">
+  <meta property="og:description" content="Someone shared this with you. Tap to open.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Wait for it to load...">
+  <meta name="twitter:description" content="Someone shared this with you. Tap to open.">
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#141414',
+            'surface-card': '#1C1C1C',
+            'surface-white': '#FFFFFF',
+            'border': '#333333',
+            'primary': '#E5C758',
+            'on-primary': '#111111',
+            'on-surface': '#EAE5D9',
+            'on-surface-muted': '#888888',
+            'status-active': '#98D8AA',
+          },
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '6px',
+            'md': '6px',
+            'lg': '6px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '48px',
+            'page-margin': '24px',
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'body': ['"Geist"', 'sans-serif'],
+            'label': ['"Space Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['88px', { lineHeight: '88px', letterSpacing: '-2px', fontWeight: '700' }],
+            'display-lg-mobile': ['64px', { lineHeight: '64px', letterSpacing: '-1.5px', fontWeight: '700' }],
+            'headline-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-md': ['22px', { lineHeight: '26px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '700' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1px', fontWeight: '700' }],
+          },
+          transitionDuration: {
+            'state-change': '150ms',
+            'surface-enter': '200ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Space+Grotesk:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <main class="relative min-h-[100dvh] w-full bg-surface flex items-center justify-center p-page-margin">
+
+    <!-- Step 1: Minimal Click Gate (unlocks mobile audio reliably) -->
+    <article
+      id="gate-card"
+      class="w-full max-w-md bg-surface-card border border-border rounded p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-xl"
+    >
+      <header class="flex items-center justify-between gap-gutter-md">
+        <span class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs bg-surface border border-border rounded">
+          <span class="w-2 h-2 rounded-full bg-status-active shrink-0" aria-hidden="true"></span>
+          <span class="font-label text-label-sm uppercase text-on-surface">READY</span>
+        </span>
+
+      </header>
+
+      <div class="flex flex-col items-center text-center gap-gutter-sm py-gutter-sm">
+        <h1 class="font-headline text-headline-md sm:text-headline-lg uppercase text-on-surface">
+          WELCOME TO TEMPO WAISTER
+        </h1>
+        <p class="font-body text-body-md text-on-surface-muted">
+          Tap below to load this website.
+        </p>
+      </div>
+
+      <button
+        id="btn-start"
+        type="button"
+        class="w-full py-gutter-md px-gutter-lg bg-primary text-on-primary border-2 border-on-primary rounded font-label text-label-md uppercase hover:opacity-90 active:scale-[0.99] transition-all duration-state-change ease-state-change cursor-pointer"
+        style="box-shadow: 4px 4px 0px #000000;"
+      >
+        OPEN LINK
+      </button>
+    </article>
+
+    <!-- Step 2: Main 15-Second Countdown Card -->
+    <article
+      id="timer-card"
+      class="hidden w-full max-w-md bg-surface-card border border-border rounded p-gutter-lg sm:p-gutter-xl flex-col gap-gutter-xl transition-opacity duration-surface-enter ease-surface-enter"
+    >
+      <!-- Top status row -->
+      <header class="flex items-center justify-between gap-gutter-md">
+        <span role="status" class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs bg-surface border border-border rounded">
+          <span class="w-2 h-2 rounded-full bg-status-active shrink-0" aria-hidden="true"></span>
+          <span class="font-label text-label-sm uppercase text-on-surface">LOADING</span>
+        </span>
+
+        <span role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs bg-surface border border-border rounded">
+          <span id="badge-timer" class="font-label text-label-sm uppercase tabular-nums text-on-surface-muted">00:15</span>
+        </span>
+      </header>
+
+      <!-- Center focal countdown -->
+      <div class="flex items-center justify-center py-gutter-md">
+        <h1 id="main-timer" class="font-display text-display-lg-mobile sm:text-display-lg uppercase tabular-nums text-on-surface text-center">00:15</h1>
+      </div>
+
+      <!-- Horizontal loading bar -->
+      <div class="w-full flex flex-col gap-gutter-sm">
+        <div
+          id="progress-track"
+          role="progressbar"
+          aria-valuenow="0"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="Loading progress"
+          class="w-full h-4 bg-surface border border-border rounded overflow-hidden"
+        >
+          <div id="progress-fill" class="h-full bg-primary" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-end">
+          <span id="progress-percent" aria-live="polite" class="font-label text-label-sm uppercase tabular-nums text-on-surface-muted">0%</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Step 3: Reveal Pop-Up Modal (hidden until 00:00) -->
+    <div
+      id="reveal-overlay"
+      class="fixed inset-0 z-20 hidden items-center justify-center p-page-margin bg-surface/65 overflow-y-auto opacity-0 transition-opacity duration-surface-enter ease-surface-enter"
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reveal-modal-title"
+        class="my-auto w-full max-w-md bg-primary border-2 border-on-primary rounded p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md"
+        style="box-shadow: 6px 6px 0px #000000;"
+      >
+        <!-- Top monospace badge -->
+        <div class="flex items-center justify-start">
+          <span class="inline-flex items-center px-gutter-sm py-gutter-xs bg-surface-white border border-on-primary rounded">
+            <span class="font-label text-label-sm uppercase tabular-nums text-on-primary">TIME'S UP · 00:00</span>
+          </span>
+        </div>
+
+        <!-- Meme GIF Frame (hides automatically if meme.gif is missing) -->
+        <div
+          id="meme-wrapper"
+          class="w-full border-2 border-on-primary rounded overflow-hidden bg-surface"
+        >
+          <img
+            id="meme-gif"
+            src="meme.gif"
+            alt="Gotcha meme"
+            class="w-full max-h-48 sm:max-h-56 object-cover block"
+            onerror="document.getElementById('meme-wrapper').classList.add('hidden')"
+          >
+        </div>
+
+        <!-- Headline & subtext -->
+        <div class="flex flex-col gap-gutter-sm">
+          <h2 id="reveal-modal-title" class="font-headline text-headline-md sm:text-headline-lg uppercase text-on-primary text-balance">
+            Faaahhhh!, WE JUST WASTED 15 SECONDS OF YOUR TIME.
+          </h2>
+          <p class="font-body text-body-md text-surface-card text-pretty">
+            Share the link to the next person to waste 15 seconds of their time too.
+          </p>
+        </div>
+
+        <!-- Horizontal black divider -->
+        <hr class="border-0 border-t border-on-primary w-full">
+
+        <!-- Share section -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm uppercase text-on-primary">SHARE WITH YOUR NEXT VICTIM</span>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <!-- 2x2 Social Share Grid -->
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <!-- WhatsApp -->
+              <button
+                id="btn-whatsapp"
+                type="button"
+                class="flex items-center justify-center gap-gutter-sm px-gutter-sm py-gutter-sm bg-on-primary text-surface-white rounded hover:opacity-90 active:scale-[0.99] transition-all duration-state-change ease-state-change whitespace-nowrap cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.08c-.24.68-1.41 1.3-1.96 1.38-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38.2 0 .4 0 .58.01.19.01.44-.07.69.53.25.6.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.17-.32.38-.45.51-.15.15-.31.31-.13.62.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.53.31.15.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.41-.26.69-.15.28.11 1.78.84 2.08.99.3.15.51.23.58.36.07.13.07.75-.17 1.43z"></path>
+                </svg>
+                <span class="font-label text-label-sm uppercase text-surface-white">WHATSAPP</span>
+              </button>
+
+              <!-- X (Twitter) -->
+              <button
+                id="btn-x"
+                type="button"
+                class="flex items-center justify-center gap-gutter-sm px-gutter-sm py-gutter-sm bg-on-primary text-surface-white rounded hover:opacity-90 active:scale-[0.99] transition-all duration-state-change ease-state-change whitespace-nowrap cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                </svg>
+                <span class="font-label text-label-sm uppercase text-surface-white">X (TWITTER)</span>
+              </button>
+
+              <!-- Snapchat -->
+              <button
+                id="btn-snapchat"
+                type="button"
+                class="flex items-center justify-center gap-gutter-sm px-gutter-sm py-gutter-sm bg-on-primary text-surface-white rounded hover:opacity-90 active:scale-[0.99] transition-all duration-state-change ease-state-change whitespace-nowrap cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12.01 2.25c-3.17 0-5.44 2.13-5.44 5.59 0 .88.14 1.69.29 2.34-.39.17-.86.17-1.26-.01-.31-.14-.67-.04-.84.25-.17.29-.07.66.22.84.72.44 1.48.66 2.14.74-.24.84-.82 1.84-2.16 2.55-.47.25-.94.37-1.36.44-.4.07-.67.45-.58.85.08.35.38.59.73.59.17 0 .35-.04.52-.12.7-.33 1.4-.41 1.98-.32.42.06.76.26 1.07.51.49.4 1.08.88 2.22.88.53 0 1.02-.14 1.45-.36.43-.22.8-.52 1.02-.72.22.2.59.5 1.02.72.43.22.92.36 1.45.36 1.14 0 1.73-.48 2.22-.88.31-.25.65-.45 1.07-.51.58-.09 1.28-.01 1.98.32.17.08.35.12.52.12.35 0 .65-.24.73-.59.09-.4-.18-.78-.58-.85-.42-.07-.89-.19-1.36-.44-1.34-.71-1.92-1.71-2.16-2.55.66-.08 1.42-.3 2.14-.74.29-.18.39-.55.22-.84-.17-.29-.53-.39-.84-.25-.4.18-.87.18-1.26.01.15-.65.29-1.46.29-2.34 0-3.46-2.27-5.59-5.44-5.59z"></path>
+                </svg>
+                <span id="snapchat-label" class="font-label text-label-sm uppercase text-surface-white">SNAPCHAT</span>
+              </button>
+
+              <!-- Telegram -->
+              <button
+                id="btn-telegram"
+                type="button"
+                class="flex items-center justify-center gap-gutter-sm px-gutter-sm py-gutter-sm bg-on-primary text-surface-white rounded hover:opacity-90 active:scale-[0.99] transition-all duration-state-change ease-state-change whitespace-nowrap cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21.93 3.45a1.25 1.25 0 0 0-1.32-.2L2.63 10.65a1.25 1.25 0 0 0 .06 2.34l4.47 1.54 1.72 5.38a1.25 1.25 0 0 0 2.09.5l2.58-2.6 4.46 3.31a1.25 1.25 0 0 0 1.97-.74l2.75-15.65a1.25 1.25 0 0 0-.8-1.28zM9.42 14.3l8.67-6.37-6.84 7.8-.42 3.17-1.41-4.6z"></path>
+                </svg>
+                <span class="font-label text-label-sm uppercase text-surface-white">TELEGRAM</span>
+              </button>
+            </div>
+
+            <!-- Full-width Copy Link secondary bar -->
+            <button
+              id="btn-copy"
+              type="button"
+              class="w-full flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-white border border-on-primary text-on-primary rounded hover:opacity-90 active:scale-[0.99] transition-all duration-state-change ease-state-change whitespace-nowrap cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.982 2.982 0 0 0 0-4.24 2.982 2.982 0 0 0-4.24 0l-3.53 3.53a2.982 2.982 0 0 0 0 4.24zm2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.982 2.982 0 0 0 0 4.24 2.982 2.982 0 0 0 4.24 0l3.53-3.53a2.982 2.982 0 0 0 0-4.24.996.996 0 0 1 0-1.42z"></path>
+              </svg>
+              <span id="copy-label" class="font-label text-label-sm uppercase text-on-primary">COPY LINK</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sound effect file (place faaahhh.mp3 in the same folder as index.html) -->
+    <audio id="prank-sound" src="faaahhh.mp3" preload="auto"></audio>
+
+  </main>
+
+  <script>
+    const DURATION_MS = 15000;
+    // Set to false if you want the timer to auto-start immediately without the OPEN LINK button
+    const REQUIRE_CLICK_TO_START = true;
+    const SHARE_TEXT = "You need to see this, wait for it to finish loading:";
+
+    const gateCard = document.getElementById("gate-card");
+    const btnStart = document.getElementById("btn-start");
+    const timerCard = document.getElementById("timer-card");
+    const mainTimer = document.getElementById("main-timer");
+    const badgeTimer = document.getElementById("badge-timer");
+    const progressTrack = document.getElementById("progress-track");
+    const progressFill = document.getElementById("progress-fill");
+    const progressPercent = document.getElementById("progress-percent");
+    const revealOverlay = document.getElementById("reveal-overlay");
+    const prankSound = document.getElementById("prank-sound");
+
+    const btnWhatsapp = document.getElementById("btn-whatsapp");
+    const btnX = document.getElementById("btn-x");
+    const btnSnapchat = document.getElementById("btn-snapchat");
+    const snapchatLabel = document.getElementById("snapchat-label");
+    const btnTelegram = document.getElementById("btn-telegram");
+    const btnCopy = document.getElementById("btn-copy");
+    const copyLabel = document.getElementById("copy-label");
+
+    let audioUnlocked = false;
+    let soundPending = false;
+
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      prankSound.muted = true;
+      const playPromise = prankSound.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          prankSound.pause();
+          prankSound.currentTime = 0;
+          prankSound.muted = false;
+          audioUnlocked = true;
+          if (soundPending) {
+            soundPending = false;
+            prankSound.play().catch(() => {});
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function playPrankSound() {
+      prankSound.muted = false;
+      prankSound.volume = 1;
+      prankSound.currentTime = 0;
+      prankSound.play().catch(() => {
+        soundPending = true;
+      });
+    }
+
+    // Fallback unlock on any stray tap if auto-start mode is enabled
+    document.addEventListener("pointerdown", unlockAudio);
+
+    function formatTime(seconds) {
+      const secs = Math.max(0, seconds);
+      return `00:${String(secs).padStart(2, "0")}`;
+    }
+
+    function showRevealModal() {
+      playPrankSound();
+      timerCard.classList.add("opacity-40", "pointer-events-none", "select-none");
+      revealOverlay.classList.remove("hidden");
+      revealOverlay.classList.add("flex");
+      requestAnimationFrame(() => {
+        revealOverlay.classList.remove("opacity-0");
+        revealOverlay.classList.add("opacity-100");
+      });
+    }
+
+    function startCountdown() {
+      gateCard.classList.add("hidden");
+      timerCard.classList.remove("hidden");
+      timerCard.classList.add("flex");
+
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const remainingMs = Math.max(0, DURATION_MS - elapsed);
+        const progress = Math.min(1, elapsed / DURATION_MS);
+        const percentFloat = progress * 100;
+        const percentInt = Math.floor(percentFloat);
+        const secondsLeft = Math.ceil(remainingMs / 1000);
+        const formatted = formatTime(secondsLeft);
+
+        mainTimer.textContent = formatted;
+        badgeTimer.textContent = formatted;
+        progressFill.style.width = `${percentFloat}%`;
+        progressTrack.setAttribute("aria-valuenow", String(percentInt));
+        progressPercent.textContent = `${percentInt}%`;
+
+        if (remainingMs > 0) {
+          requestAnimationFrame(tick);
+        } else {
+          mainTimer.textContent = "00:00";
+          badgeTimer.textContent = "00:00";
+          progressFill.style.width = "100%";
+          progressTrack.setAttribute("aria-valuenow", "100");
+          progressPercent.textContent = "100%";
+          showRevealModal();
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    if (REQUIRE_CLICK_TO_START) {
+      btnStart.addEventListener("click", () => {
+        unlockAudio();
+        startCountdown();
+      });
+    } else {
+      startCountdown();
+    }
+
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const tempInput = document.createElement("textarea");
+      tempInput.value = text;
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+    }
+
+    btnWhatsapp.addEventListener("click", () => {
+      const shareUrl = window.location.href;
+      const url = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${shareUrl}`)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    btnX.addEventListener("click", () => {
+      const shareUrl = window.location.href;
+      const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}&url=${encodeURIComponent(shareUrl)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    btnTelegram.addEventListener("click", () => {
+      const shareUrl = window.location.href;
+      const url = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(SHARE_TEXT)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    btnSnapchat.addEventListener("click", async () => {
+      const shareUrl = window.location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "Wait for it to load...",
+            text: SHARE_TEXT,
+            url: shareUrl,
+          });
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+      await copyToClipboard(shareUrl);
+      snapchatLabel.textContent = "COPIED";
+      setTimeout(() => {
+        snapchatLabel.textContent = "SNAPCHAT";
+      }, 2000);
+    });
+
+    btnCopy.addEventListener("click", async () => {
+      await copyToClipboard(window.location.href);
+      copyLabel.textContent = "LINK COPIED";
+      setTimeout(() => {
+        copyLabel.textContent = "COPY LINK";
+      }, 2000);
+    });
+  </script>
+</body>
+</html>
