@@ -90,7 +90,6 @@
           <span class="w-2 h-2 rounded-full bg-status-active shrink-0" aria-hidden="true"></span>
           <span class="font-label text-label-sm uppercase text-on-surface">READY</span>
         </span>
-
       </header>
 
       <div class="flex flex-col items-center text-center gap-gutter-sm py-gutter-sm">
@@ -271,8 +270,8 @@
       </section>
     </div>
 
-    <!-- Sound effect file (place faaahhh.mp3 in the same folder as index.html) -->
-    <audio id="prank-sound" src="faaahhh.mp3" preload="auto"></audio>
+    <!-- Sound file (make sure src matches your exact MP3 filename) -->
+    <audio id="prank-sound" src="faaahhh.mp3" preload="auto" loop></audio>
 
   </main>
 
@@ -302,36 +301,57 @@
     const copyLabel = document.getElementById("copy-label");
 
     let audioUnlocked = false;
+    let audioUnlocking = false;
+    let hasRevealed = false;
     let soundPending = false;
 
     function unlockAudio() {
-      if (audioUnlocked) return;
+      if (audioUnlocked || audioUnlocking || hasRevealed) return;
+      audioUnlocking = true;
       prankSound.muted = true;
       const playPromise = prankSound.play();
       if (playPromise !== undefined) {
         playPromise.then(() => {
+          audioUnlocking = false;
+          audioUnlocked = true;
+          document.removeEventListener("pointerdown", unlockAudio);
+          if (hasRevealed) {
+            prankSound.muted = false;
+            return;
+          }
           prankSound.pause();
           prankSound.currentTime = 0;
           prankSound.muted = false;
-          audioUnlocked = true;
-          if (soundPending) {
-            soundPending = false;
-            prankSound.play().catch(() => {});
-          }
-        }).catch(() => {});
+        }).catch(() => {
+          audioUnlocking = false;
+        });
+      } else {
+        audioUnlocking = false;
       }
     }
 
+    function retryPlayOnTap() {
+      if (!soundPending) return;
+      soundPending = false;
+      prankSound.muted = false;
+      prankSound.play().catch(() => {});
+    }
+
     function playPrankSound() {
+      hasRevealed = true;
+      document.removeEventListener("pointerdown", unlockAudio);
       prankSound.muted = false;
       prankSound.volume = 1;
       prankSound.currentTime = 0;
-      prankSound.play().catch(() => {
+      prankSound.play().then(() => {
+        audioUnlocked = true;
+        soundPending = false;
+      }).catch(() => {
         soundPending = true;
+        document.addEventListener("pointerdown", retryPlayOnTap, { once: true });
       });
     }
 
-    // Fallback unlock on any stray tap if auto-start mode is enabled
     document.addEventListener("pointerdown", unlockAudio);
 
     function formatTime(seconds) {
